@@ -1,0 +1,40 @@
+{
+  "games": [
+    {
+      "id": "mk1",
+      "title": "Mortal Kombat",
+      "year": 1993,
+      "players": "1-2P",
+      "launch": {
+        "cwd": "/home/admin/.wine/drive_c/GOG Games/Mortal Kombat/DOSBOX",
+        "cmd": "dosbox",
+        "args": ["-conf", "../dosboxMortalKombat.conf", "-conf", "../dosboxMortalKombat_single.conf", "-noconsole"]
+      },
+      "profile": "/home/admin/arcade/mk1.amgp",
+      "controls": {
+        "K1": "High Punch", "K2": "Block", "K3": "High Kick",
+        "L1": "Low Punch", "L2": "Low Kick",
+        "ST": "Start", "SE": "Menu"
+      },
+      "how_to_play": "Best two out of three rounds. Hold Block to defend; Down + High Punch is an uppercut."
+    },
+    {
+      "id": "mk2",
+      "title": "Mortal Kombat II",
+      "year": 1994,
+      "players": "1-2P",
+      "launch": {
+        "cwd": "/home/admin/.wine/drive_c/GOG Games/Mortal Kombat 2/DOSBOX",
+        "cmd": "dosbox",
+        "args": ["-conf", "../TODO-check-conf-name.conf", "-noconsole"]
+      },
+      "profile": "/home/admin/arcade/mk2.amgp",
+      "controls": {
+        "K1": "High Punch", "K2": "Block", "K3": "High Kick",
+        "L1": "Low Punch", "L2": "Low Kick",
+        "ST": "Start", "SE": "Menu"
+      },
+      "how_to_play": "Same controls as the original. Finish your opponent at 'Finish Him!'"
+    }
+  ]
+}
