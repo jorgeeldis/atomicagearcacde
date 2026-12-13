@@ -33,9 +33,22 @@ func launch(game: Dictionary) -> String:
 	elif profile != "":
 		push_warning("AntiMicroX profile not found: %s" % profile)
 
-	var args := PackedStringArray([_run_script, game["type"], game["cwd"], game["prefix"], game["exe"]])
+	# env VAR=... bash run_game.sh <type> <cwd> <prefix> <exe> [args...]
+	var args := PackedStringArray(["BOX64_LOG=0", "BOX64_NOBANNER=1"])
+	var is_wine: bool = game["type"] == "wine"
+	var overrides := str(game.get("dll_overrides", ""))
+	if is_wine and overrides != "":
+		args.append("WINEDLLOVERRIDES=" + overrides)
+	args.append_array(PackedStringArray(["/bin/bash", _run_script, game["type"], game["cwd"], game["prefix"]]))
+
+	# Old DirectDraw games that can't switch the real screen mode run inside a
+	# Wine virtual desktop of the given size, e.g. "virtual_desktop": "640x480".
+	var desktop := str(game.get("virtual_desktop", ""))
+	if is_wine and desktop != "":
+		args.append_array(PackedStringArray(["explorer", "/desktop=atomic,%s" % desktop]))
+	args.append(game["exe"])
 	args.append_array(PackedStringArray(game["args"]))
-	_pid = OS.create_process("/bin/bash", args)
+	_pid = OS.create_process("/usr/bin/env", args)
 	if _pid <= 0:
 		_stop_antimicrox()
 		return "could not start run_game.sh"

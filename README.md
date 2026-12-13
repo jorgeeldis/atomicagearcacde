@@ -34,6 +34,8 @@ Relative paths resolve against `~/arcade/`.
 | `exe` | `dosbox`, the GOG `.exe` (relative to `cwd`), or any program |
 | `args` | list of arguments (DOSBox `-conf` files are checked) |
 | `prefix` | Wine prefix, wine games only (usually `/home/admin/.wine`) |
+| `virtual_desktop` | wine only, e.g. `"640x480"`: run inside a Wine virtual desktop (fixes old DirectDraw games that show nothing in fullscreen) |
+| `dll_overrides` | wine only, sets `WINEDLLOVERRIDES`, e.g. `"ddraw=n,b"` for a cnc-ddraw wrapper |
 | `profile` | AntiMicroX `.amgp` for this game |
 | `art` | cover image, PNG/JPG (shown under the video, and alone if there's no video) |
 | `preview` | looping preview, **Ogg Theora `.ogv`** |
