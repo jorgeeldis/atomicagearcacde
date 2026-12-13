@@ -1,49 +1,76 @@
-# Atomic Age Arcade — launcher skeleton
+# Atomic Age Arcade — launcher
 
-Godot 4 (4.3+) fullscreen launcher for the Raspberry Pi 5 cabinet: a 50s TV
-in rosewood and gold. Each game is a "channel".
+Godot 4 (4.3+) fullscreen launcher for the Raspberry Pi 5 cabinet: a 50s TV in
+rosewood and gold. Each game is a "channel" with a looping preview on the tube.
 
-## What works now
-- Fullscreen, mouse hidden, 1024×600 base layout scaled to any screen (letterboxed)
-- Procedural rosewood cabinet, gold bezel, plaque with pilot lamp, CHANNEL/VOLUME knobs, speaker grille
-- CRT overlay: scanlines, vignette, glass glare, rounded tube corners
-- Power-on warm-up (line opens, then fills) with static and hiss
-- Channel flipping through the library with static burst; the CHANNEL knob turns with it
-- Library read from `~/arcade/games.json` (falls back to the bundled `data/games.json`)
+## What works
+- Fullscreen, mouse hidden, autostarts on boot, 1024×600 layout scaled to any screen
+- Rosewood cabinet, gold bezel, plaque with pilot lamp, CHANNEL/VOLUME knobs, speaker grille
+- CRT overlay (scanlines, vignette, glare, rounded tube), power-on warm-up with static and hiss
+- **Game library** in `~/arcade/games.json`: DOSBox, Wine (GOG .exe + prefix) or native games
+- Per channel: looping muted **preview video**, cover art as the poster, lower-third caption
+- **Launch** with Start/A: loads the game's AntiMicroX profile, collapses the picture, runs the game,
+  and switches the TV back on at the same channel when the game exits
+- Broken entries show **OFF THE AIR: <reason>** (folder/exe/conf/prefix missing) instead of failing
 
-Not yet: launching games (`_tune_in` is a stub), pause overlay, guide/controls screens.
+Next: pause overlay (hold Coin), How to Play / Controls screens.
 
-## Run on the Pi
-1. Download the **Linux ARM64** Godot build from godotengine.org, unzip it, and put the binary at `~/godot/godot` (`chmod +x`).
-2. Copy this folder to `~/atomic-launcher`.
-3. Test: `~/godot/godot --path ~/atomic-launcher --rendering-driver opengl3`
-4. Autostart on boot: `~/atomic-launcher/deploy/install.sh` (creates `~/.config/autostart/atomic-launcher.desktop` and `~/arcade/games.json`), then reboot.
+## Install on the Pi
+1. Godot Linux **ARM64** binary at `~/godot/godot` (`chmod +x`).
+2. `git clone <repo> ~/atomic-launcher && ~/atomic-launcher/deploy/install.sh`
+3. Remove `~/.config/autostart/antimicrox.desktop` — the launcher now loads each game's profile itself.
+4. Test: `~/godot/godot --path ~/atomic-launcher --rendering-driver opengl3`
+
+Updates: `cd ~/atomic-launcher && git pull`.
+
+## The library: `~/arcade/games.json`
+Relative paths resolve against `~/arcade/`.
+
+| key | meaning |
+|---|---|
+| `title`, `year`, `players` | shown in the caption |
+| `type` | `dosbox`, `wine` or `native` |
+| `cwd` | folder the game runs from |
+| `exe` | `dosbox`, the GOG `.exe` (relative to `cwd`), or any program |
+| `args` | list of arguments (DOSBox `-conf` files are checked) |
+| `prefix` | Wine prefix, wine games only (usually `/home/admin/.wine`) |
+| `profile` | AntiMicroX `.amgp` for this game |
+| `art` | cover image, PNG/JPG (shown under the video, and alone if there's no video) |
+| `preview` | looping preview, **Ogg Theora `.ogv`** |
+| `how_to_play` | short text (used by the upcoming guide screen) |
+
+Test an entry by hand before adding it:
+```bash
+bash ~/atomic-launcher/deploy/run_game.sh wine "/home/admin/.wine/drive_c/GOG Games/<Game>" /home/admin/.wine Game.exe
+```
+
+### Finding the right paths
+The desktop shortcuts GOG/Wine created already contain them: `cat ~/Desktop/*.desktop`
+and copy the folder and `.exe`/`.conf` names from each `Exec=` / `Path=` line.
+
+### Preview videos
+Godot plays Ogg Theora natively. Convert any clip (15–30 s is plenty; audio is muted):
+```bash
+ffmpeg -i clip.mp4 -t 25 -vf "scale=640:480:force_original_aspect_ratio=increase,crop=640:480,fps=24" \
+  -an -c:v libtheora -q:v 6 ~/arcade/media/mk1.ogv
+```
+DOS games can record themselves: in DOSBox press **Ctrl+Alt+F5** to start/stop capture
+(saved as AVI in DOSBox's `capture` folder), then convert with the line above.
+
+## Quitting games: the Coin button
+In every game's AntiMicroX profile, set Coin → Advanced → slot type **Execute**:
+```
+/bin/bash /home/admin/atomic-launcher/deploy/quit_game.sh
+```
+It closes DOSBox, Wine games (via `wineserver -k`) or native games, and the launcher comes back.
 
 ## Controls
 | Input | Action |
 |---|---|
 | Stick / d-pad left-right, ← → | change channel |
-| A / Start, Enter | tune in (stub) |
-| F3 | show raw input (use it to see what your encoder sends) |
-| Ctrl+Q | quit (kiosk escape hatch) |
+| A / Start, Enter | tune in (launch) |
+| F3 | show raw input |
+| Ctrl+Q | quit the launcher |
 
-The launcher reads the **raw joypad**, not letter keys, so the AntiMicroX MK1
-profile running at boot (which sends S/X/Z/C, U, J…) doesn't double-trigger it.
-If the stick doesn't flip channels, press F3 and move it: the line shows whether
-the encoder reports an axis or a d-pad/hat.
-
-## Adding a game
-Add an entry to `~/arcade/games.json` — `title`, `year`, `players`, `launch`
-(cwd/cmd/args), `profile` (.amgp), `controls`, `how_to_play`. No rebuild needed.
-The MK II entry has a placeholder conf name to fix.
-
-## Deploying with git
-On the PC: commit and push to your remote (GitHub, etc.).
-On the Pi, first time:
-```bash
-git clone <your-remote-url> ~/atomic-launcher
-chmod +x ~/atomic-launcher/deploy/install.sh
-~/atomic-launcher/deploy/install.sh
-```
-Updates afterwards: `cd ~/atomic-launcher && git pull`, then reboot or relaunch.
-`.gitattributes` forces LF line endings so `install.sh` runs on the Pi even when committed from Windows.
+The launcher reads the raw joypad, not keys, so AntiMicroX's letter keys never double-trigger it.
+Dev: `godot --path . -- --autotest` launches channel 1, then flips once it returns.

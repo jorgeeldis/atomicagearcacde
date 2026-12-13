@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Installs the launcher's autostart entry and a starter game library.
+# Sets up ~/arcade (game library + media) and the launcher's autostart entry.
 # Usage:  GODOT_BIN=/path/to/godot ./deploy/install.sh
 set -euo pipefail
 
@@ -11,20 +11,36 @@ if [[ ! -x "$GODOT_BIN" ]]; then
   exit 1
 fi
 
-mkdir -p "$HOME/arcade" "$HOME/.config/autostart"
+chmod +x "$LAUNCHER_DIR"/deploy/*.sh
+mkdir -p "$HOME/arcade/media" "$HOME/.config/autostart"
 
-if [[ ! -f "$HOME/arcade/games.json" ]]; then
+if [[ -f "$HOME/arcade/games.json" ]]; then
+  cp "$LAUNCHER_DIR/data/games.json" "$HOME/arcade/games.example.json"
+  echo "Kept your ~/arcade/games.json; the new example is ~/arcade/games.example.json."
+else
   cp "$LAUNCHER_DIR/data/games.json" "$HOME/arcade/games.json"
   echo "Created ~/arcade/games.json (edit this to add games)."
 fi
 
-cat > "$HOME/.config/autostart/atomic-launcher.desktop" <<EOF
+# Skip the XDG entry when the launcher is already started from labwc's autostart.
+if grep -qs "atomic-launcher" "$HOME/.config/labwc/autostart"; then
+  rm -f "$HOME/.config/autostart/atomic-launcher.desktop"
+  echo "Launcher starts from ~/.config/labwc/autostart."
+else
+  cat > "$HOME/.config/autostart/atomic-launcher.desktop" <<EOF
 [Desktop Entry]
 Type=Application
 Name=Atomic Age Arcade
 Exec=sh -c 'sleep 2; "$GODOT_BIN" --path "$LAUNCHER_DIR" --rendering-driver opengl3'
 X-GNOME-Autostart-enabled=true
 EOF
+  echo "Autostart installed."
+fi
 
-echo "Autostart installed. Test now with:"
+if [[ -f "$HOME/.config/autostart/antimicrox.desktop" ]]; then
+  echo "NOTE: the launcher now loads each game's AntiMicroX profile itself."
+  echo "      Remove ~/.config/autostart/antimicrox.desktop so they don't fight."
+fi
+
+echo "Test now with:"
 echo "  \"$GODOT_BIN\" --path \"$LAUNCHER_DIR\" --rendering-driver opengl3"

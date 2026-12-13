@@ -5,17 +5,13 @@
       "title": "Mortal Kombat",
       "year": 1993,
       "players": "1-2P",
-      "launch": {
-        "cwd": "/home/admin/.wine/drive_c/GOG Games/Mortal Kombat/DOSBOX",
-        "cmd": "dosbox",
-        "args": ["-conf", "../dosboxMortalKombat.conf", "-conf", "../dosboxMortalKombat_single.conf", "-noconsole"]
-      },
-      "profile": "/home/admin/arcade/mk1.amgp",
-      "controls": {
-        "K1": "High Punch", "K2": "Block", "K3": "High Kick",
-        "L1": "Low Punch", "L2": "Low Kick",
-        "ST": "Start", "SE": "Menu"
-      },
+      "type": "dosbox",
+      "cwd": "/home/admin/.wine/drive_c/GOG Games/Mortal Kombat/DOSBOX",
+      "exe": "dosbox",
+      "args": ["-conf", "../dosboxMortalKombat.conf", "-conf", "../dosboxMortalKombat_single.conf", "-noconsole"],
+      "profile": "mk1.amgp",
+      "art": "media/mk1.png",
+      "preview": "media/mk1.ogv",
       "how_to_play": "Best two out of three rounds. Hold Block to defend; Down + High Punch is an uppercut."
     },
     {
@@ -23,18 +19,58 @@
       "title": "Mortal Kombat II",
       "year": 1994,
       "players": "1-2P",
-      "launch": {
-        "cwd": "/home/admin/.wine/drive_c/GOG Games/Mortal Kombat 2/DOSBOX",
-        "cmd": "dosbox",
-        "args": ["-conf", "../TODO-check-conf-name.conf", "-noconsole"]
-      },
-      "profile": "/home/admin/arcade/mk2.amgp",
-      "controls": {
-        "K1": "High Punch", "K2": "Block", "K3": "High Kick",
-        "L1": "Low Punch", "L2": "Low Kick",
-        "ST": "Start", "SE": "Menu"
-      },
-      "how_to_play": "Same controls as the original. Finish your opponent at 'Finish Him!'"
+      "type": "dosbox",
+      "cwd": "/home/admin/.wine/drive_c/GOG Games/Mortal Kombat 2/DOSBOX",
+      "exe": "dosbox",
+      "args": ["-conf", "../dosboxMortalKombat2.conf", "-conf", "../dosboxMortalKombat2_single.conf", "-noconsole"],
+      "profile": "mk2.amgp",
+      "art": "media/mk2.png",
+      "preview": "media/mk2.ogv",
+      "how_to_play": "Same five-button layout as the original. Wait for 'Finish Him!' to try a Fatality."
+    },
+    {
+      "id": "mk3",
+      "title": "Mortal Kombat 3",
+      "year": 1995,
+      "players": "1-2P",
+      "type": "dosbox",
+      "cwd": "/home/admin/.wine/drive_c/GOG Games/Mortal Kombat 3/DOSBOX",
+      "exe": "dosbox",
+      "args": ["-conf", "../dosboxMortalKombat3.conf", "-conf", "../dosboxMortalKombat3_single.conf", "-noconsole"],
+      "profile": "mk3.amgp",
+      "art": "media/mk3.png",
+      "preview": "media/mk3.ogv",
+      "how_to_play": "Adds a Run button: hold it with forward to rush in. Dial-a-combos chain punches and kicks."
+    },
+    {
+      "id": "sfa2",
+      "title": "Street Fighter Alpha 2",
+      "year": 1996,
+      "players": "1-2P",
+      "type": "wine",
+      "prefix": "/home/admin/.wine",
+      "cwd": "/home/admin/.wine/drive_c/GOG Games/Street Fighter Alpha 2",
+      "exe": "TODO-check-exe-name.exe",
+      "args": [],
+      "profile": "sfa2.amgp",
+      "art": "media/sfa2.png",
+      "preview": "media/sfa2.ogv",
+      "how_to_play": "Six buttons: punches on top, kicks below. Fill the Super Combo gauge for a Super."
+    },
+    {
+      "id": "kof97",
+      "title": "The King of Fighters '97",
+      "year": 1997,
+      "players": "1-2P",
+      "type": "wine",
+      "prefix": "/home/admin/.wine",
+      "cwd": "/home/admin/.wine/drive_c/GOG Games/The King of Fighters 97 Global Match",
+      "exe": "TODO-check-exe-name.exe",
+      "args": [],
+      "profile": "kof97.amgp",
+      "art": "media/kof97.png",
+      "preview": "media/kof97.ogv",
+      "how_to_play": "Pick a team of three. A/B punch and kick light, C/D heavy; A+B dodges."
     }
   ]
 }

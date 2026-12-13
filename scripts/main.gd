@@ -1,48 +1,64 @@
 extends Control
-## Atomic Age Arcade launcher — skeleton.
-## Builds the TV cabinet, plays the CRT warm-up, and flips "channels" through
-## the game library. Launching games is stubbed (_tune_in) for the next milestone.
+## Atomic Age Arcade launcher.
+## TV cabinet + CRT, channel flipping through ~/arcade/games.json with a preview
+## video or cover art per channel, and launching games via deploy/run_game.sh.
+## When a game exits, the TV switches back on at the same channel.
 ##
-## Controls (raw joypad, so it ignores the letter keys AntiMicroX sends):
+## Controls (raw joypad, so the letter keys AntiMicroX sends never double-trigger):
 ##   stick / d-pad left-right  change channel
-##   A / Start / Enter         tune in (stub)
+##   A / Start / Enter         tune in (launch the game)
 ##   F3                        toggle input debug line
 ##   Ctrl+Q                    quit (kiosk escape hatch)
+## Dev: `godot --path . -- --autotest` launches channel 1, then flips once it returns.
+
+enum State { BOOT, MENU, LAUNCHING, IN_GAME }
 
 const SCREEN_RECT := Rect2(60, 60, 640, 480)
 const BUILTIN_LIBRARY := "res://data/games.json"
-const USER_LIBRARY := "/arcade/games.json"  # relative to $HOME
 const FIRST_CHANNEL := 2  # VHF dials started at 2
 
 const WoodShader := preload("res://shaders/wood.gdshader")
 const CrtShader := preload("res://shaders/crt.gdshader")
 const TvFrame := preload("res://scripts/tv_frame.gd")
 const TestCard := preload("res://scripts/test_card.gd")
+const ChannelView := preload("res://scripts/channel_view.gd")
+const Library := preload("res://scripts/library.gd")
+const GameRunner := preload("res://scripts/game_runner.gd")
 
 var games: Array = []
 var channel_index := 0
+var state := State.BOOT
 var busy := false
 
 var frame: Control
 var card: Control
+var view: Control
 var crt_mat: ShaderMaterial
 var debug_label: Label
+var hiss: AudioStreamPlayer
 var hiss_playback: AudioStreamGeneratorPlayback
 var hiss_level := 0.0
+var runner: Node
+
+var _autotest := false
+var _autotest_step := 0
 
 
 func _ready() -> void:
 	Input.mouse_mode = Input.MOUSE_MODE_HIDDEN
+	_autotest = OS.get_cmdline_user_args().has("--autotest")
 	_setup_input()
 	_build_scene()
-	_load_games()
+	games = Library.load_games(BUILTIN_LIBRARY)
+	for g in games:
+		if not g["ok"]:
+			push_warning("%s: %s" % [g.get("title", "?"), g["problem"]])
 	_apply_channel()
-	_boot_sequence()
+	_power_on(1.8, true)
 
 
 func _process(_delta: float) -> void:
-	# Procedural static hiss while the picture is snowy.
-	if hiss_playback == null:
+	if hiss_playback == null or hiss.stream_paused:
 		return
 	for i in hiss_playback.get_frames_available():
 		var v := (randf() * 2.0 - 1.0) * hiss_level * 0.2
@@ -52,14 +68,13 @@ func _process(_delta: float) -> void:
 func _unhandled_input(event: InputEvent) -> void:
 	if debug_label.visible and _is_meaningful(event):
 		debug_label.text = "%s  (device %d)" % [event.as_text(), event.device]
-
 	if event is InputEventKey and event.pressed and event.ctrl_pressed and event.keycode == KEY_Q:
 		get_tree().quit()
 		return
 	if event.is_action_pressed("toggle_debug"):
 		debug_label.visible = not debug_label.visible
 		return
-	if busy:
+	if state != State.MENU or busy:
 		return
 	if event.is_action_pressed("channel_next"):
 		_change_channel(1)
@@ -105,6 +120,10 @@ func _build_scene() -> void:
 	card.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	tube.add_child(card)
 
+	view = ChannelView.new()
+	view.size = SCREEN_RECT.size
+	tube.add_child(view)
+
 	var crt := ColorRect.new()
 	crt.size = SCREEN_RECT.size
 	crt.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -125,10 +144,10 @@ func _build_scene() -> void:
 	var blink := Timer.new()
 	blink.wait_time = 0.6
 	blink.autostart = true
-	blink.timeout.connect(func() -> void: card.blink = not card.blink)
+	blink.timeout.connect(_on_blink)
 	add_child(blink)
 
-	var hiss := AudioStreamPlayer.new()
+	hiss = AudioStreamPlayer.new()
 	var gen := AudioStreamGenerator.new()
 	gen.mix_rate = 22050.0
 	gen.buffer_length = 0.1
@@ -137,49 +156,41 @@ func _build_scene() -> void:
 	hiss.play()
 	hiss_playback = hiss.get_stream_playback()
 
+	runner = GameRunner.new()
+	runner.finished.connect(_on_game_finished)
+	add_child(runner)
 
-# --- library -----------------------------------------------------------------
 
-func _load_games() -> void:
-	var path := BUILTIN_LIBRARY
-	var user_path := OS.get_environment("HOME") + USER_LIBRARY
-	if FileAccess.file_exists(user_path):
-		path = user_path
-
-	var f := FileAccess.open(path, FileAccess.READ)
-	if f == null:
-		push_warning("No game library at %s" % path)
-		return
-	var data = JSON.parse_string(f.get_as_text())
-	if data is Dictionary and data.get("games") is Array:
-		games = data["games"]
-	elif data is Array:
-		games = data
-	else:
-		push_warning("Could not parse %s" % path)
+func _on_blink() -> void:
+	card.blink = not card.blink
+	view.blink = card.blink
 
 
 # --- channels ----------------------------------------------------------------
 
 func _apply_channel() -> void:
 	if games.is_empty():
+		view.visible = false
+		card.visible = true
 		card.channel = FIRST_CHANNEL
 		card.title = "NO SIGNAL"
 		card.subtitle = "add games to ~/arcade/games.json"
+		card.footer = "PLEASE STAND BY"
 		return
+
 	var g: Dictionary = games[channel_index]
-	card.channel = FIRST_CHANNEL + channel_index
+	var ch := FIRST_CHANNEL + channel_index
+	var meta := _meta(g)
+	var has_media: bool = view.show_game(g, ch, meta)
+	view.visible = has_media
+	card.visible = not has_media
+	card.channel = ch
 	card.title = str(g.get("title", "UNTITLED"))
-	card.subtitle = "%s  ·  %s" % [_fmt(g.get("year", "----")), _fmt(g.get("players", "1P"))]
+	card.subtitle = meta
+	card.footer = "PRESS START" if g["ok"] else "OFF THE AIR: %s" % str(g["problem"]).to_upper()
+
 	var t := float(channel_index) / maxf(1.0, games.size() - 1.0)
 	frame.channel_angle = lerpf(-TvFrame.KNOB_RANGE, TvFrame.KNOB_RANGE, t)
-
-
-func _fmt(v: Variant) -> String:
-	# JSON numbers arrive as floats; show 1993, not 1993.0.
-	if v is float and is_equal_approx(v, floorf(v)):
-		return str(int(v))
-	return str(v)
 
 
 func _change_channel(dir: int) -> void:
@@ -192,28 +203,96 @@ func _change_channel(dir: int) -> void:
 	tw.tween_callback(_apply_channel)
 	tw.tween_interval(0.12)
 	tw.tween_method(_set_static, 1.0, 0.0, 0.3)
-	tw.tween_callback(func() -> void: busy = false)
+	tw.tween_callback(_on_anim_done)
 
+
+func _meta(g: Dictionary) -> String:
+	return "%s  ·  %s" % [_fmt(g.get("year", "----")), _fmt(g.get("players", "1P"))]
+
+
+func _fmt(v: Variant) -> String:
+	# JSON numbers arrive as floats; show 1993, not 1993.0.
+	if v is float and is_equal_approx(v, floorf(v)):
+		return str(int(v))
+	return str(v)
+
+
+# --- launching ---------------------------------------------------------------
 
 func _tune_in() -> void:
 	if games.is_empty():
 		return
-	card.footer = "TUNING IN…"
-	# TODO next milestone: load the game's AntiMicroX profile, start it with
-	# OS.create_process(), hide the launcher, wait for the PID to exit.
-	get_tree().create_timer(1.5).timeout.connect(func() -> void: card.footer = "PLEASE STAND BY")
-
-
-func _boot_sequence() -> void:
+	var g: Dictionary = games[channel_index]
+	if not g["ok"]:
+		_flash_static()
+		return
+	state = State.LAUNCHING
 	busy = true
-	frame.lamp_glow = 0.0
-	crt_mat.set_shader_parameter("warmup", 0.0)
+	view.set_footer("TUNING IN…")
+	card.footer = "TUNING IN…"
+	# Picture collapses to a line, like switching the set off.
+	var tw := create_tween()
+	tw.tween_method(_set_static, 0.0, 0.8, 0.25)
+	tw.tween_method(_set_warmup, 1.0, 0.0, 0.35).set_ease(Tween.EASE_IN)
+	tw.tween_callback(_start_game.bind(g))
+
+
+func _start_game(g: Dictionary) -> void:
+	view.stop_preview()
+	hiss.stream_paused = true
+	var err: String = runner.launch(g)
+	if err != "":
+		push_warning(err)
+		hiss.stream_paused = false
+		_apply_channel()
+		_power_on(0.8)
+		return
+	state = State.IN_GAME
+	busy = false
+	Engine.max_fps = 10  # stay cheap while the game owns the screen
+
+
+func _on_game_finished() -> void:
+	Engine.max_fps = 0
+	DisplayServer.window_move_to_foreground()
+	hiss.stream_paused = false
+	_apply_channel()
+	_power_on(1.0)
+
+
+# --- CRT effects -------------------------------------------------------------
+
+func _power_on(duration: float, first_boot := false) -> void:
+	state = State.BOOT
+	busy = true
+	_set_warmup(0.0)
 	_set_static(0.5)
 	var tw := create_tween()
-	tw.tween_property(frame, "lamp_glow", 1.0, 0.6)
-	tw.tween_method(_set_warmup, 0.0, 1.0, 1.8).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
-	tw.parallel().tween_method(_set_static, 0.5, 0.0, 1.8)
-	tw.tween_callback(func() -> void: busy = false)
+	if first_boot:
+		frame.lamp_glow = 0.0
+		tw.tween_property(frame, "lamp_glow", 1.0, 0.6)
+	tw.tween_method(_set_warmup, 0.0, 1.0, duration).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+	tw.parallel().tween_method(_set_static, 0.5, 0.0, duration)
+	tw.tween_callback(_on_powered)
+
+
+func _on_powered() -> void:
+	state = State.MENU
+	busy = false
+	if _autotest:
+		_run_autotest()
+
+
+func _flash_static() -> void:
+	busy = true
+	var tw := create_tween()
+	tw.tween_method(_set_static, 0.0, 0.7, 0.06)
+	tw.tween_method(_set_static, 0.7, 0.0, 0.25)
+	tw.tween_callback(_on_anim_done)
+
+
+func _on_anim_done() -> void:
+	busy = false
 
 
 func _set_static(v: float) -> void:
@@ -266,3 +345,13 @@ func _is_meaningful(event: InputEvent) -> bool:
 	if event is InputEventJoypadMotion:
 		return absf((event as InputEventJoypadMotion).axis_value) > 0.5
 	return event is InputEventJoypadButton or event is InputEventKey
+
+
+# --- dev ---------------------------------------------------------------------
+
+func _run_autotest() -> void:
+	_autotest_step += 1
+	if _autotest_step == 1:
+		get_tree().create_timer(0.5).timeout.connect(_tune_in)
+	elif _autotest_step == 2:
+		get_tree().create_timer(0.5).timeout.connect(_change_channel.bind(1))
