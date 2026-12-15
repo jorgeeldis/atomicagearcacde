@@ -78,5 +78,13 @@ func _check() -> void:
 
 
 func _stop_antimicrox() -> void:
+	# AntiMicroX is single-instance: if the old one is still shutting down, a new
+	# "--profile" start just hands off to it and exits, keeping the old mapping.
+	# So wait until it's really gone (up to 3 s), then force it.
 	OS.execute("pkill", ["-x", "antimicrox"])
-	OS.delay_msec(250)  # let the old instance exit before a new one starts
+	for i in 30:
+		if OS.execute("pgrep", ["-x", "antimicrox"]) != 0:
+			return
+		OS.delay_msec(100)
+	OS.execute("pkill", ["-9", "-x", "antimicrox"])
+	OS.delay_msec(200)
