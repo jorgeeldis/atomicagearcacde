@@ -32,7 +32,10 @@ func launch(game: Dictionary) -> String:
 	_stop_antimicrox()
 	var profile: String = game.get("profile", "")
 	if profile != "" and FileAccess.file_exists(profile):
-		OS.create_process("antimicrox", ["--hidden", "--profile", profile])
+		# Detached (setsid + background) so init reaps it when it's killed;
+		# a direct child of Godot would linger as a <defunct> zombie.
+		OS.execute("/bin/sh", ["-c",
+			'setsid antimicrox --hidden --profile "$1" >/dev/null 2>&1 &', "sh", profile])
 	elif profile != "":
 		push_warning("AntiMicroX profile not found: %s" % profile)
 
@@ -83,7 +86,8 @@ func _stop_antimicrox() -> void:
 	# So wait until it's really gone (up to 3 s), then force it.
 	OS.execute("pkill", ["-x", "antimicrox"])
 	for i in 30:
-		if OS.execute("pgrep", ["-x", "antimicrox"]) != 0:
+		# Only count live processes (R/S/D), not leftover zombies.
+		if OS.execute("pgrep", ["-r", "R,S,D", "-x", "antimicrox"]) != 0:
 			return
 		OS.delay_msec(100)
 	OS.execute("pkill", ["-9", "-x", "antimicrox"])

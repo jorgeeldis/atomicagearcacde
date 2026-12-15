@@ -48,7 +48,7 @@
       "type": "dosbox",
       "cwd": "/home/admin/.wine/drive_c/GOG Games/Mortal Kombat 3/DOSBOX",
       "exe": "dosbox-x",
-      "args": ["-conf", "../dosboxMortalKombat3.conf", "-conf", "../dosboxMortalKombat3_single.conf"],
+      "args": ["-fastlaunch", "-conf", "../dosboxMortalKombat3.conf", "-conf", "../dosboxMortalKombat3_single.conf"],
       "profile": "mk3.amgp",
       "art": "media/mk3.png",
       "preview": "media/mk3.ogv",
