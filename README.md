@@ -13,7 +13,8 @@ rosewood and gold. Each game is a "channel" with a looping preview on the tube.
   and switches the TV back on at the same channel when the game exits
 - Broken entries show **OFF THE AIR: <reason>** (folder/exe/conf/prefix missing) instead of failing
 
-Next: pause overlay (hold Coin), How to Play / Controls screens.
+- **Hold Start + Coin** in any game to quit back to the TV
+- **Program Guide** per channel: How to Play and a live Controls page
 
 ## Install on the Pi
 1. Godot Linux **ARM64** binary at `~/godot/godot` (`chmod +x`).
@@ -39,7 +40,8 @@ Relative paths resolve against `~/arcade/`.
 | `profile` | AntiMicroX `.amgp` for this game |
 | `art` | cover image, PNG/JPG (shown under the video, and alone if there's no video) |
 | `preview` | looping preview, **Ogg Theora `.ogv`** |
-| `how_to_play` | short text (used by the upcoming guide screen) |
+| `how_to_play` | text for the Program Guide's How to Play page |
+| `controls` | panel slot → action label for the Controls page (see below) |
 
 Test an entry by hand before adding it:
 ```bash
@@ -59,12 +61,34 @@ ffmpeg -i clip.mp4 -t 25 -vf "scale=640:480:force_original_aspect_ratio=increase
 DOS games can record themselves: in DOSBox press **Ctrl+Alt+F5** to start/stop capture
 (saved as AVI in DOSBox's `capture` folder), then convert with the line above.
 
-## Quitting games: the Coin button
-In every game's AntiMicroX profile, set Coin → Advanced → slot type **Execute**:
+## Quitting games: hold Start + Coin
+While a game runs, `deploy/combo_watch.py` reads the encoder directly. Holding
+**Start + Coin for 1 second** runs `quit_game.sh` (closes DOSBox, DOSBox-X, Wine or
+native games) and the TV comes back. It works in every game, whatever the
+AntiMicroX profile does, so profiles no longer need a Coin quit slot.
+
+Needs `python3-evdev` (the installer adds it). The default button codes are
+296 (Coin) and 297 (Start). Check yours with:
+```bash
+python3 ~/atomic-launcher/deploy/combo_watch.py --learn
 ```
-/bin/bash /home/admin/atomic-launcher/deploy/quit_game.sh
+and, if they differ, create `~/arcade/combo.json`:
+```json
+{"device": "DragonRise", "buttons": [296, 297], "hold": 1.0}
 ```
-It closes DOSBox, Wine games (via `wineserver -k`) or native games, and the launcher comes back.
+
+## Program Guide: How to Play + Controls
+On any channel, push the stick **down** (or up) to flip pages:
+channel picture → **How to Play** → **Controls**. Start launches from any page.
+Text and labels come from each game's `how_to_play` and `controls` in `games.json`
+(`\n` starts a new paragraph). Controls slots are the encoder names:
+`stick`, `K1`–`K4` (top row), `L1`, `R1`, `L2`, `R2` (bottom row), `ST`, `SE`.
+
+The Controls page lights up buttons as you press them. If the wrong buttons light,
+press F3, note which joypad button index each one sends, and create `~/arcade/panel.json`:
+```json
+{"K1": 0, "K2": 1, "K3": 2, "K4": 3, "L1": 4, "R1": 5, "L2": 6, "R2": 7, "SE": 8, "ST": 9}
+```
 
 ## Controls
 | Input | Action |

@@ -57,7 +57,7 @@ func show_game(g: Dictionary, channel: int, meta: String) -> bool:
 	_title = str(g.get("title", "UNTITLED")).to_upper()
 	_meta = meta
 	if g.get("ok", false):
-		set_footer("PRESS START")
+		set_footer("PRESS START  ·  STICK DOWN: GUIDE")
 	else:
 		set_footer("OFF THE AIR: %s" % str(g.get("problem", "")).to_upper(), true)
 

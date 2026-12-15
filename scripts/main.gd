@@ -22,6 +22,7 @@ const CrtShader := preload("res://shaders/crt.gdshader")
 const TvFrame := preload("res://scripts/tv_frame.gd")
 const TestCard := preload("res://scripts/test_card.gd")
 const ChannelView := preload("res://scripts/channel_view.gd")
+const GuideView := preload("res://scripts/guide_view.gd")
 const Library := preload("res://scripts/library.gd")
 const GameRunner := preload("res://scripts/game_runner.gd")
 
@@ -39,6 +40,19 @@ var hiss: AudioStreamPlayer
 var hiss_playback: AudioStreamGeneratorPlayback
 var hiss_level := 0.0
 var runner: Node
+var guide: Control
+var page := 0  # 0 = channel picture, 1 = How to Play, 2 = Controls
+
+# Godot joypad button index -> panel slot, for lighting up the Controls page.
+# Override in ~/arcade/panel.json (press F3 to see which index each button sends).
+const DEFAULT_PANEL := {
+	"K1": 0, "K2": 1, "K3": 2, "K4": 3,
+	"L1": 4, "R1": 5, "L2": 6, "R2": 7,
+	"SE": 8, "ST": 9,
+}
+var _panel: Dictionary = {}  # index -> slot
+var _pressed: Dictionary = {}
+var _stick := Vector2.ZERO
 
 var _autotest := false
 var _autotest_step := 0
@@ -48,6 +62,7 @@ func _ready() -> void:
 	Input.mouse_mode = Input.MOUSE_MODE_HIDDEN
 	_autotest = OS.get_cmdline_user_args().has("--autotest")
 	_setup_input()
+	_load_panel()
 	_build_scene()
 	games = Library.load_games(BUILTIN_LIBRARY)
 	for g in games:
@@ -66,6 +81,7 @@ func _process(_delta: float) -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
+	_track_panel(event)
 	if debug_label.visible and _is_meaningful(event):
 		debug_label.text = "%s  (device %d)" % [event.as_text(), event.device]
 	if event is InputEventKey and event.pressed and event.ctrl_pressed and event.keycode == KEY_Q:
@@ -80,6 +96,10 @@ func _unhandled_input(event: InputEvent) -> void:
 		_change_channel(1)
 	elif event.is_action_pressed("channel_prev"):
 		_change_channel(-1)
+	elif event.is_action_pressed("guide_down"):
+		_set_page((page + 1) % 3)
+	elif event.is_action_pressed("guide_up"):
+		_set_page((page + 2) % 3)
 	elif event.is_action_pressed("tune_in"):
 		_tune_in()
 
@@ -123,6 +143,12 @@ func _build_scene() -> void:
 	view = ChannelView.new()
 	view.size = SCREEN_RECT.size
 	tube.add_child(view)
+
+	guide = GuideView.new()
+	guide.size = SCREEN_RECT.size
+	guide.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	guide.visible = false
+	tube.add_child(guide)
 
 	var crt := ColorRect.new()
 	crt.size = SCREEN_RECT.size
@@ -169,6 +195,8 @@ func _on_blink() -> void:
 # --- channels ----------------------------------------------------------------
 
 func _apply_channel() -> void:
+	page = 0
+	guide.visible = false
 	if games.is_empty():
 		view.visible = false
 		card.visible = true
@@ -204,6 +232,25 @@ func _change_channel(dir: int) -> void:
 	tw.tween_interval(0.12)
 	tw.tween_method(_set_static, 1.0, 0.0, 0.3)
 	tw.tween_callback(_on_anim_done)
+
+
+func _set_page(p: int) -> void:
+	if games.is_empty():
+		return
+	page = p
+	busy = true
+	var tw := create_tween()
+	tw.tween_method(_set_static, 0.0, 0.6, 0.06)
+	tw.tween_callback(_show_page)
+	tw.tween_method(_set_static, 0.6, 0.0, 0.2)
+	tw.tween_callback(_on_anim_done)
+
+
+func _show_page() -> void:
+	guide.visible = page != 0
+	if page != 0:
+		guide.show_page(page, games[channel_index], FIRST_CHANNEL + channel_index)
+		guide.set_input(_pressed, _stick)
 
 
 func _meta(g: Dictionary) -> String:
@@ -309,6 +356,8 @@ func _set_warmup(v: float) -> void:
 func _setup_input() -> void:
 	_add_action("channel_next", [_key(KEY_RIGHT), _axis(JOY_AXIS_LEFT_X, 1.0), _button(JOY_BUTTON_DPAD_RIGHT)])
 	_add_action("channel_prev", [_key(KEY_LEFT), _axis(JOY_AXIS_LEFT_X, -1.0), _button(JOY_BUTTON_DPAD_LEFT)])
+	_add_action("guide_down", [_key(KEY_DOWN), _axis(JOY_AXIS_LEFT_Y, 1.0), _button(JOY_BUTTON_DPAD_DOWN)])
+	_add_action("guide_up", [_key(KEY_UP), _axis(JOY_AXIS_LEFT_Y, -1.0), _button(JOY_BUTTON_DPAD_UP)])
 	_add_action("tune_in", [_key(KEY_ENTER), _button(JOY_BUTTON_A), _button(JOY_BUTTON_START)])
 	_add_action("toggle_debug", [_key(KEY_F3)])
 
@@ -341,6 +390,40 @@ func _button(index: JoyButton) -> InputEventJoypadButton:
 	return e
 
 
+func _load_panel() -> void:
+	var map: Dictionary = DEFAULT_PANEL
+	var path := Library.library_dir() + "/panel.json"
+	if FileAccess.file_exists(path):
+		var data = JSON.parse_string(FileAccess.get_file_as_string(path))
+		if data is Dictionary:
+			map = data
+	for slot in map:
+		_panel[int(map[slot])] = str(slot)
+
+
+func _track_panel(event: InputEvent) -> void:
+	if event is InputEventJoypadButton:
+		var slot: String = _panel.get(event.button_index, "")
+		if slot == "":
+			return
+		if event.pressed:
+			_pressed[slot] = true
+		else:
+			_pressed.erase(slot)
+	elif event is InputEventJoypadMotion:
+		var v: float = event.axis_value
+		var snapped := 0.0 if absf(v) < 0.5 else signf(v)
+		if event.axis == JOY_AXIS_LEFT_X:
+			_stick.x = snapped
+		elif event.axis == JOY_AXIS_LEFT_Y:
+			_stick.y = snapped
+		else:
+			return
+	else:
+		return
+	guide.set_input(_pressed, _stick)
+
+
 func _is_meaningful(event: InputEvent) -> bool:
 	if event is InputEventJoypadMotion:
 		return absf((event as InputEventJoypadMotion).axis_value) > 0.5
@@ -352,6 +435,8 @@ func _is_meaningful(event: InputEvent) -> bool:
 func _run_autotest() -> void:
 	_autotest_step += 1
 	if _autotest_step == 1:
-		get_tree().create_timer(0.5).timeout.connect(_tune_in)
+		get_tree().create_timer(0.5).timeout.connect(_set_page.bind(1))
+		get_tree().create_timer(2.0).timeout.connect(_set_page.bind(2))
+		get_tree().create_timer(3.5).timeout.connect(_tune_in)
 	elif _autotest_step == 2:
 		get_tree().create_timer(0.5).timeout.connect(_change_channel.bind(1))

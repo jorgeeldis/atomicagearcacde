@@ -11,7 +11,12 @@ if [[ ! -x "$GODOT_BIN" ]]; then
   exit 1
 fi
 
-chmod +x "$LAUNCHER_DIR"/deploy/*.sh
+chmod +x "$LAUNCHER_DIR"/deploy/*.sh "$LAUNCHER_DIR"/deploy/*.py
+
+if ! python3 -c "import evdev" 2>/dev/null; then
+  echo "Installing python3-evdev for the Start + Coin quit combo..."
+  sudo apt install -y python3-evdev
+fi
 mkdir -p "$HOME/arcade/media" "$HOME/.config/autostart"
 
 if [[ -f "$HOME/arcade/games.json" ]]; then

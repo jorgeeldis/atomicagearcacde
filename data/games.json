@@ -12,7 +12,13 @@
       "profile": "mk1.amgp",
       "art": "media/mk1.png",
       "preview": "media/mk1.ogv",
-      "how_to_play": "Best two out of three rounds. Hold Block to defend; Down + High Punch is an uppercut."
+      "controls": {
+        "stick": "Move · Up jump · Down duck",
+        "K1": "High Punch", "K2": "Block", "K3": "High Kick",
+        "L1": "Low Punch", "L2": "Low Kick",
+        "ST": "Start", "SE": "Hold with Start: quit"
+      },
+      "how_to_play": "Win two rounds to take the match.\n\nHold BLOCK to defend. DOWN + HIGH PUNCH is an uppercut, and BACK + HIGH KICK a roundhouse.\n\nWhen the announcer shouts 'Finish Him!', get close for a Fatality."
     },
     {
       "id": "mk2",
@@ -26,7 +32,13 @@
       "profile": "mk2.amgp",
       "art": "media/mk2.png",
       "preview": "media/mk2.ogv",
-      "how_to_play": "Same five-button layout as the original. Wait for 'Finish Him!' to try a Fatality."
+      "controls": {
+        "stick": "Move · Up jump · Down duck",
+        "K1": "High Punch", "K2": "Block", "K3": "High Kick",
+        "L1": "Low Punch", "L2": "Low Kick",
+        "ST": "Start", "SE": "Hold with Start: quit"
+      },
+      "how_to_play": "Same five buttons as the original.\n\nCrouch with DOWN and press LOW KICK to sweep. Uppercuts launch opponents high for extra damage.\n\nAfter 'Finish Him!' every fighter has more than one finisher to discover."
     },
     {
       "id": "mk3",
@@ -35,12 +47,18 @@
       "players": "1-2P",
       "type": "dosbox",
       "cwd": "/home/admin/.wine/drive_c/GOG Games/Mortal Kombat 3/DOSBOX",
-      "exe": "dosbox",
-      "args": ["-conf", "../dosboxMortalKombat3.conf", "-conf", "../dosboxMortalKombat3_single.conf", "-noconsole"],
+      "exe": "dosbox-x",
+      "args": ["-conf", "../dosboxMortalKombat3.conf", "-conf", "../dosboxMortalKombat3_single.conf"],
       "profile": "mk3.amgp",
       "art": "media/mk3.png",
       "preview": "media/mk3.ogv",
-      "how_to_play": "Adds a Run button: hold it with forward to rush in. Dial-a-combos chain punches and kicks."
+      "controls": {
+        "stick": "Move · Up jump · Down duck",
+        "K1": "High Punch", "K2": "Block", "K3": "High Kick",
+        "L1": "Low Punch", "R1": "Run", "L2": "Low Kick",
+        "ST": "Start", "SE": "Hold with Start: quit"
+      },
+      "how_to_play": "Adds the RUN button: hold FORWARD + RUN to rush in before your opponent can react.\n\nChain punches and kicks quickly for dial-a-combos.\n\nPick your fighter with the stick and HIGH PUNCH before the timer runs out."
     },
     {
       "id": "sfa2",
@@ -52,26 +70,17 @@
       "cwd": "/home/admin/.wine/drive_c/GOG Games/Street Fighter Alpha 2",
       "exe": "ALPHA2.EXE",
       "args": [],
-      "virtual_desktop": "640x480",
+      "dll_overrides": "ddraw=n,b",
       "profile": "sfa2.amgp",
       "art": "media/sfa2.png",
       "preview": "media/sfa2.ogv",
-      "how_to_play": "Six buttons: punches on top, kicks below. Fill the Super Combo gauge for a Super."
-    },
-    {
-      "id": "kof97",
-      "title": "The King of Fighters '97",
-      "year": 1997,
-      "players": "1-2P",
-      "type": "wine",
-      "prefix": "/home/admin/.wine",
-      "cwd": "/home/admin/.wine/drive_c/GOG Games/The King of Fighters 97 Global Match",
-      "exe": "TODO-check-exe-name.exe",
-      "args": [],
-      "profile": "kof97.amgp",
-      "art": "media/kof97.png",
-      "preview": "media/kof97.ogv",
-      "how_to_play": "Pick a team of three. A/B punch and kick light, C/D heavy; A+B dodges."
+      "controls": {
+        "stick": "Move · Up jump · Down crouch",
+        "K1": "Light Punch", "K2": "Medium Punch", "K3": "Heavy Punch", "K4": "All 3 Punches",
+        "L1": "Light Kick", "R1": "Medium Kick", "L2": "Heavy Kick", "R2": "All 3 Kicks",
+        "ST": "Start", "SE": "Hold with Start: quit"
+      },
+      "how_to_play": "Punches on top, kicks below, getting stronger left to right.\n\nQuarter-circle DOWN to FORWARD + PUNCH throws a fireball for Ryu and Ken.\n\nFill the Super Combo gauge, then use the ALL 3 buttons for Supers and Custom Combos."
     }
   ]
 }

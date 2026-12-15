@@ -9,12 +9,15 @@ const POLL_SECONDS := 0.5
 
 var running := false
 var _pid := -1
+var _combo_pid := -1
 var _poll: Timer
 var _run_script := ""
+var _combo_script := ""
 
 
 func _ready() -> void:
 	_run_script = ProjectSettings.globalize_path("res://deploy/run_game.sh")
+	_combo_script = ProjectSettings.globalize_path("res://deploy/combo_watch.py")
 	_poll = Timer.new()
 	_poll.wait_time = POLL_SECONDS
 	_poll.timeout.connect(_check)
@@ -53,6 +56,9 @@ func launch(game: Dictionary) -> String:
 		_stop_antimicrox()
 		return "could not start run_game.sh"
 
+	# Start + Coin (held) closes any game, independent of AntiMicroX profiles.
+	_combo_pid = OS.create_process("/usr/bin/python3", [_combo_script])
+
 	running = true
 	_poll.start()
 	return ""
@@ -64,6 +70,9 @@ func _check() -> void:
 	_poll.stop()
 	running = false
 	_pid = -1
+	if _combo_pid > 0:
+		OS.kill(_combo_pid)
+		_combo_pid = -1
 	_stop_antimicrox()
 	finished.emit()
 

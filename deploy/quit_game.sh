@@ -12,6 +12,7 @@ if [[ -f "$state/game.prefix" ]]; then
 fi
 
 pkill -x dosbox 2>/dev/null
+pkill -x dosbox-x 2>/dev/null
 
 if [[ -f "$state/game.pid" ]]; then
   pkill -P "$(cat "$state/game.pid")" 2>/dev/null
