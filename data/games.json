@@ -8,15 +8,25 @@
       "type": "dosbox",
       "cwd": "/home/admin/.wine/drive_c/GOG Games/Mortal Kombat/DOSBOX",
       "exe": "dosbox",
-      "args": ["-conf", "../dosboxMortalKombat.conf", "-conf", "../dosboxMortalKombat_single.conf", "-noconsole"],
+      "args": [
+        "-conf",
+        "../dosboxMortalKombat.conf",
+        "-conf",
+        "../dosboxMortalKombat_single.conf",
+        "-noconsole"
+      ],
       "profile": "mk1.amgp",
       "art": "media/mk1.png",
       "preview": "media/mk1.ogv",
       "controls": {
         "stick": "Move · Up jump · Down duck",
-        "K1": "High Punch", "K2": "Block", "K3": "High Kick",
-        "L1": "Low Punch", "L2": "Low Kick",
-        "ST": "Start", "SE": "Hold with Start: quit"
+        "K1": "High Punch",
+        "K2": "Block",
+        "K3": "High Kick",
+        "L1": "Low Punch",
+        "L2": "Low Kick",
+        "ST": "Start",
+        "SE": "Hold with Start: quit"
       },
       "how_to_play": "Win two rounds to take the match.\n\nHold BLOCK to defend. DOWN + HIGH PUNCH is an uppercut, and BACK + HIGH KICK a roundhouse.\n\nWhen the announcer shouts 'Finish Him!', get close for a Fatality."
     },
@@ -28,15 +38,25 @@
       "type": "dosbox",
       "cwd": "/home/admin/.wine/drive_c/GOG Games/Mortal Kombat 2/DOSBOX",
       "exe": "dosbox",
-      "args": ["-conf", "../dosboxMortalKombat2.conf", "-conf", "../dosboxMortalKombat2_single.conf", "-noconsole"],
+      "args": [
+        "-conf",
+        "../dosboxMortalKombat2.conf",
+        "-conf",
+        "../dosboxMortalKombat2_single.conf",
+        "-noconsole"
+      ],
       "profile": "mk2.amgp",
       "art": "media/mk2.png",
       "preview": "media/mk2.ogv",
       "controls": {
         "stick": "Move · Up jump · Down duck",
-        "K1": "High Punch", "K2": "Block", "K3": "High Kick",
-        "L1": "Low Punch", "L2": "Low Kick",
-        "ST": "Start", "SE": "Hold with Start: quit"
+        "K1": "High Punch",
+        "K2": "Block",
+        "K3": "High Kick",
+        "L1": "Low Punch",
+        "L2": "Low Kick",
+        "ST": "Start",
+        "SE": "Hold with Start: quit"
       },
       "how_to_play": "Same five buttons as the original.\n\nCrouch with DOWN and press LOW KICK to sweep. Uppercuts launch opponents high for extra damage.\n\nAfter 'Finish Him!' every fighter has more than one finisher to discover."
     },
@@ -47,16 +67,27 @@
       "players": "1-2P",
       "type": "dosbox",
       "cwd": "/home/admin/.wine/drive_c/GOG Games/Mortal Kombat 3/DOSBOX",
-      "exe": "dosbox-x",
-      "args": ["-fastlaunch", "-conf", "../dosboxMortalKombat3.conf", "-conf", "../dosboxMortalKombat3_single.conf"],
+      "exe": "dosbox",
+      "args": [
+        "-conf",
+        "../dosboxMortalKombat3.conf",
+        "-conf",
+        "../dosboxMortalKombat3_single.conf",
+        "-noconsole"
+      ],
       "profile": "mk3.amgp",
       "art": "media/mk3.png",
       "preview": "media/mk3.ogv",
       "controls": {
         "stick": "Move · Up jump · Down duck",
-        "K1": "High Punch", "K2": "Block", "K3": "High Kick",
-        "L1": "Low Punch", "R1": "Run", "L2": "Low Kick",
-        "ST": "Start", "SE": "Hold with Start: quit"
+        "K1": "High Punch",
+        "K2": "Block",
+        "K3": "High Kick",
+        "L1": "Low Punch",
+        "R1": "Run",
+        "L2": "Low Kick",
+        "ST": "Start",
+        "SE": "Hold with Start: quit"
       },
       "how_to_play": "Adds the RUN button: hold FORWARD + RUN to rush in before your opponent can react.\n\nChain punches and kicks quickly for dial-a-combos.\n\nPick your fighter with the stick and HIGH PUNCH before the timer runs out."
     },
@@ -76,9 +107,16 @@
       "preview": "media/sfa2.ogv",
       "controls": {
         "stick": "Move · Up jump · Down crouch",
-        "K1": "Light Punch", "K2": "Medium Punch", "K3": "Heavy Punch", "K4": "All 3 Punches",
-        "L1": "Light Kick", "R1": "Medium Kick", "L2": "Heavy Kick", "R2": "All 3 Kicks",
-        "ST": "Start", "SE": "Hold with Start: quit"
+        "K1": "Light Punch",
+        "K2": "Medium Punch",
+        "K3": "Heavy Punch",
+        "K4": "All 3 Punches",
+        "L1": "Light Kick",
+        "R1": "Medium Kick",
+        "L2": "Heavy Kick",
+        "R2": "All 3 Kicks",
+        "ST": "Start",
+        "SE": "Hold with Start: quit"
       },
       "how_to_play": "Punches on top, kicks below, getting stronger left to right.\n\nQuarter-circle DOWN to FORWARD + PUNCH throws a fireball for Ryu and Ken.\n\nFill the Super Combo gauge, then use the ALL 3 buttons for Supers and Custom Combos."
     }
