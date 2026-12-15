@@ -10,6 +10,7 @@ const POLL_SECONDS := 0.5
 var running := false
 var _pid := -1
 var _combo_pid := -1
+var _amx_pid := -1
 var _poll: Timer
 var _run_script := ""
 var _combo_script := ""
@@ -32,10 +33,7 @@ func launch(game: Dictionary) -> String:
 	_stop_antimicrox()
 	var profile: String = game.get("profile", "")
 	if profile != "" and FileAccess.file_exists(profile):
-		# Detached (setsid + background) so init reaps it when it's killed;
-		# a direct child of Godot would linger as a <defunct> zombie.
-		OS.execute("/bin/sh", ["-c",
-			'setsid antimicrox --hidden --profile "$1" >/dev/null 2>&1 &', "sh", profile])
+		_amx_pid = OS.create_process("antimicrox", ["--hidden", "--profile", profile])
 	elif profile != "":
 		push_warning("AntiMicroX profile not found: %s" % profile)
 
@@ -86,9 +84,15 @@ func _stop_antimicrox() -> void:
 	# So wait until it's really gone (up to 3 s), then force it.
 	OS.execute("pkill", ["-x", "antimicrox"])
 	for i in 30:
-		# Only count live processes (R/S/D), not leftover zombies.
-		if OS.execute("pgrep", ["-r", "R,S,D", "-x", "antimicrox"]) != 0:
+		# is_process_running() also reaps our own child, so no <defunct> zombie.
+		var ours_alive := _amx_pid > 0 and OS.is_process_running(_amx_pid)
+		var others_alive := OS.execute("pgrep", ["-x", "antimicrox"]) == 0
+		if not ours_alive and not others_alive:
+			_amx_pid = -1
 			return
 		OS.delay_msec(100)
 	OS.execute("pkill", ["-9", "-x", "antimicrox"])
-	OS.delay_msec(200)
+	if _amx_pid > 0:
+		OS.delay_msec(200)
+		OS.is_process_running(_amx_pid)  # reap
+	_amx_pid = -1
