@@ -13,9 +13,13 @@ fi
 
 chmod +x "$LAUNCHER_DIR"/deploy/*.sh "$LAUNCHER_DIR"/deploy/*.py
 
-if ! python3 -c "import evdev" 2>/dev/null; then
-  echo "Installing python3-evdev for the Start + Coin quit combo..."
-  sudo apt install -y python3-evdev
+# python3-evdev: Start + Coin quit combo. python3-smbus2: UPS battery gauge (I2C).
+need=()
+python3 -c "import evdev" 2>/dev/null || need+=(python3-evdev)
+python3 -c "import smbus2" 2>/dev/null || python3 -c "import smbus" 2>/dev/null || need+=(python3-smbus2)
+if ((${#need[@]})); then
+  echo "Installing ${need[*]}..."
+  sudo apt install -y "${need[@]}"
 fi
 mkdir -p "$HOME/arcade/media" "$HOME/.config/autostart"
 

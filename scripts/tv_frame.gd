@@ -28,6 +28,30 @@ var lamp_glow := 1.0:
 		lamp_glow = v
 		queue_redraw()
 
+## UPS state: percent < 0 means unknown.
+var battery_percent := -1.0:
+	set(v):
+		battery_percent = v
+		queue_redraw()
+
+var battery_ac := true:
+	set(v):
+		battery_ac = v
+		queue_redraw()
+
+var battery_dim := false:  # blink phase for the low-battery warning
+	set(v):
+		battery_dim = v
+		queue_redraw()
+
+var battery_warn_level := 15.0
+
+## Temporary text under the VOLUME knob ("VOLUME 65%"); empty shows "VOLUME".
+var volume_text := "":
+	set(v):
+		volume_text = v
+		queue_redraw()
+
 
 func _draw() -> void:
 	var font := ThemeDB.fallback_font
@@ -44,17 +68,18 @@ func _draw() -> void:
 	var pw := 236.0
 	var cx := px + pw * 0.5
 
-	# Brand plaque + pilot lamp.
+	# Brand plaque: name, pilot lamp, battery gauge. (Tap it for the power menu.)
 	_round_box(Rect2(px, 48, pw, 104), ROSE_DARK, GOLD, 2, 10)
-	draw_string(font, Vector2(px, 88), "ATOMIC AGE", HORIZONTAL_ALIGNMENT_CENTER, pw, 30, GOLD_LIGHT)
-	draw_string(font, Vector2(px, 116), "A R C A D E", HORIZONTAL_ALIGNMENT_CENTER, pw, 18, CREAM)
-	var lamp := Vector2(cx, 136)
+	draw_string(font, Vector2(px, 84), "ATOMIC AGE", HORIZONTAL_ALIGNMENT_CENTER, pw, 28, GOLD_LIGHT)
+	draw_string(font, Vector2(px, 108), "A R C A D E", HORIZONTAL_ALIGNMENT_CENTER, pw, 16, CREAM)
+	var lamp := Vector2(cx - 62, 133)
 	draw_circle(lamp, 8, GOLD_DARK)
 	draw_circle(lamp, 5, Color("4a1a08").lerp(Color("ffa133"), lamp_glow))
+	_draw_battery(Vector2(cx - 34, 125), font)
 
 	# Knobs.
 	_draw_knob(Vector2(cx, 232), 46, channel_angle, "CHANNEL")
-	_draw_knob(Vector2(cx, 382), 36, volume_angle, "VOLUME")
+	_draw_knob(Vector2(cx, 382), 36, volume_angle, volume_text if volume_text != "" else "VOLUME")
 
 	# Speaker grille.
 	var g := Rect2(px, 466, pw, 90)
@@ -63,6 +88,31 @@ func _draw() -> void:
 		var y := g.position.y + 16.0 + i * 12.0
 		draw_line(Vector2(g.position.x + 18, y), Vector2(g.end.x - 18, y), GOLD_DARK, 5.0, true)
 		draw_line(Vector2(g.position.x + 18, y - 1), Vector2(g.end.x - 18, y - 1), GOLD, 1.0, true)
+	# Name plate on the grille (tap it for the Program Guide).
+	var plate := Rect2(cx - 46, g.position.y + 33, 92, 24)
+	_round_box(plate, ROSE_DARK, GOLD, 2, 6)
+	draw_string(font, Vector2(plate.position.x, plate.position.y + 17), "GUIDE",
+		HORIZONTAL_ALIGNMENT_CENTER, plate.size.x, 13, GOLD_LIGHT)
+
+
+func _draw_battery(pos: Vector2, font: Font) -> void:
+	var known := battery_percent >= 0.0
+	var low := known and not battery_ac and battery_percent <= battery_warn_level
+	var col := Color("ff6a3d") if low else GOLD
+	_round_box(Rect2(pos, Vector2(40, 16)), Color.TRANSPARENT, col, 2, 3)
+	draw_rect(Rect2(pos + Vector2(40, 5), Vector2(3, 6)), col)
+	if known and not (low and battery_dim):
+		var w := 34.0 * clampf(battery_percent / 100.0, 0.0, 1.0)
+		draw_rect(Rect2(pos + Vector2(3, 3), Vector2(w, 10)), col)
+	if battery_ac and known:
+		var bolt := PackedVector2Array([
+			Vector2(23, 0), Vector2(15, 9), Vector2(20, 9), Vector2(17, 16),
+			Vector2(26, 6), Vector2(21, 6), Vector2(24, 0)])
+		for i in bolt.size():
+			bolt[i] += pos
+		draw_colored_polygon(bolt, CREAM)
+	var txt := "%d%%" % roundi(battery_percent) if known else "--%"
+	draw_string(font, pos + Vector2(50, 14), txt, HORIZONTAL_ALIGNMENT_LEFT, -1, 14, col if low else CREAM)
 
 
 func _draw_knob(c: Vector2, r: float, angle: float, label: String) -> void:

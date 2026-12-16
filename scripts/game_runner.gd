@@ -65,6 +65,11 @@ func launch(game: Dictionary) -> String:
 	return ""
 
 
+## Closes the running game (same as the Start + Coin combo).
+func quit_game() -> void:
+	OS.execute("/bin/bash", [ProjectSettings.globalize_path("res://deploy/quit_game.sh")])
+
+
 func _check() -> void:
 	if OS.is_process_running(_pid):
 		return

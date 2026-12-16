@@ -15,6 +15,7 @@ rosewood and gold. Each game is a "channel" with a looping preview on the tube.
 
 - **Hold Start + Coin** in any game to quit back to the TV
 - **Program Guide** per channel: How to Play and a live Controls page
+- **Battery gauge**, **menu sounds**, **safe sign-off** and **touch controls** (see below)
 
 ## Install on the Pi
 1. Godot Linux **ARM64** binary at `~/godot/godot` (`chmod +x`).
@@ -75,6 +76,25 @@ python3 ~/atomic-launcher/deploy/combo_watch.py --learn
 and, if they differ, create `~/arcade/combo.json`:
 ```json
 {"device": "DragonRise", "buttons": [296, 297], "hold": 1.0}
+```
+
+## Battery, sound, power and touch
+- **Battery gauge** on the nameplate (Geekworm X120x UPS: fuel gauge at I2C 0x36,
+  GPIO6 = external power). Bolt = plugged in; blinks red at or below 15 % on battery;
+  signs off automatically at 5 % (two readings in a row). Test the reading with
+  `python3 ~/atomic-launcher/deploy/ups_status.py`.
+- **Menu sounds** are synthesized at startup: knob click, page swish, tune-in chime,
+  CRT power-on/off, off-air buzz. They follow the system volume.
+- **Sign off** (safe shutdown): Coin or Esc in the menu, or tap the nameplate. Choose
+  SIGN OFF; the TV collapses to a dot and the Pi runs `systemctl poweroff`.
+- **Touch**: CHANNEL knob left/right half = previous/next, VOLUME knob left/right half
+  = quieter/louder (real speaker volume via `amixer`), grille "GUIDE" plate = guide
+  pages, nameplate = power menu, the picture itself = play.
+
+Optional `~/arcade/settings.json` (defaults shown):
+```json
+{"mixer_card": "wm8960soundcard", "mixer_control": "Speaker", "volume_step": 5,
+ "low_battery_warn": 15, "low_battery_shutdown": 5}
 ```
 
 ## Program Guide: How to Play + Controls
