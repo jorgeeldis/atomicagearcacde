@@ -1,11 +1,12 @@
 extends Node
 ## Runs deploy/ups_status.py in loop mode and reads its JSON every few seconds.
 
-signal updated(percent: float, ac: bool, ok: bool)
+signal updated(percent: float, ac: bool, ok: bool, voltage: float)
 
 const STATE_FILE := "/tmp/atomic-arcade/ups.json"
 
 var percent := -1.0
+var voltage := -1.0  # -1 = unknown
 var ac := true
 var ok := false
 var _pid := -1
@@ -35,6 +36,7 @@ func _read() -> void:
 		return
 	ok = d.get("percent") != null
 	percent = float(d["percent"]) if ok else -1.0
+	voltage = float(d["voltage"]) if d.get("voltage") != null else -1.0
 	# Unknown power state counts as "plugged in", so we never auto-shutdown on a guess.
 	ac = bool(d["ac"]) if d.get("ac") != null else true
-	updated.emit(percent, ac, ok)
+	updated.emit(percent, ac, ok, voltage)

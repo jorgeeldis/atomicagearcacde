@@ -41,7 +41,8 @@ const DEFAULT_SETTINGS := {
 	"mixer_control": "Speaker",
 	"volume_step": 5,
 	"low_battery_warn": 15,
-	"low_battery_shutdown": 5,
+	"low_battery_shutdown": 5,  # % (only used if the voltage can't be read)
+	"low_battery_voltage": 3.35,  # V on battery -> sign off
 }
 
 var games: Array = []
@@ -493,13 +494,20 @@ func _change_volume(dir: int) -> void:
 
 # --- battery -----------------------------------------------------------------
 
-func _on_ups(percent: float, ac: bool, ok: bool) -> void:
+func _on_ups(percent: float, ac: bool, ok: bool, voltage: float) -> void:
 	frame.battery_percent = percent if ok else -1.0
 	frame.battery_ac = ac
-	if not ok or ac or state == State.SHUTDOWN:
+	if ac or state == State.SHUTDOWN:
 		_low_count = 0
 		return
-	if percent <= float(settings["low_battery_shutdown"]):
+	# On battery: decide by voltage (immune to an uncalibrated gauge); use the
+	# percentage only if the voltage can't be read.
+	var empty := false
+	if voltage > 0.0:
+		empty = voltage <= float(settings["low_battery_voltage"])
+	elif ok:
+		empty = percent <= float(settings["low_battery_shutdown"])
+	if empty:
 		_low_count += 1
 		if _low_count >= 2:  # two readings in a row, so one glitch can't shut us down
 			_sign_off(true)

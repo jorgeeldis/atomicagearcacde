@@ -81,7 +81,8 @@ and, if they differ, create `~/arcade/combo.json`:
 ## Battery, sound, power and touch
 - **Battery gauge** on the nameplate (Geekworm X120x UPS: fuel gauge at I2C 0x36,
   GPIO6 = external power). Bolt = plugged in; blinks red at or below 15 % on battery;
-  signs off automatically at 5 % (two readings in a row). Test the reading with
+  signs off automatically when the battery drops to 3.35 V on battery (two readings
+  in a row; the voltage is used because an uncalibrated gauge can misreport %). Test with
   `python3 ~/atomic-launcher/deploy/ups_status.py`.
 - **Menu sounds** are synthesized at startup: knob click, page swish, tune-in chime,
   CRT power-on/off, off-air buzz. They follow the system volume.
@@ -94,7 +95,7 @@ and, if they differ, create `~/arcade/combo.json`:
 Optional `~/arcade/settings.json` (defaults shown):
 ```json
 {"mixer_card": "wm8960soundcard", "mixer_control": "Speaker", "volume_step": 5,
- "low_battery_warn": 15, "low_battery_shutdown": 5}
+ "low_battery_warn": 15, "low_battery_voltage": 3.35, "low_battery_shutdown": 5}
 ```
 
 ## Program Guide: How to Play + Controls
