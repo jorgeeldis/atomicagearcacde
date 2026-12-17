@@ -31,21 +31,36 @@ def _swap(word: int) -> int:
     return ((word & 0xFF) << 8) | (word >> 8)
 
 
-def read_gauge():
+try:
+    from smbus2 import SMBus
+except ImportError:  # older python3-smbus package, or none at all
     try:
-        try:
-            from smbus2 import SMBus
-        except ImportError:
-            from smbus import SMBus
-        bus = SMBus(1)
-        try:
-            voltage = _swap(bus.read_word_data(GAUGE_ADDR, 0x02)) * 78.125e-6
-            percent = _swap(bus.read_word_data(GAUGE_ADDR, 0x04)) / 256.0
-        finally:
-            bus.close()
-        return round(min(max(percent, 0.0), 100.0), 1), round(voltage, 3)
-    except Exception:
+        from smbus import SMBus
+    except ImportError:
+        SMBus = None
+
+
+def ups_status(addr: int = GAUGE_ADDR) -> tuple[float, float] | None:
+    if SMBus is None:
+        return None
+    try:
+        with SMBus(1) as b:
+            v = b.read_word_data(addr, 0x02)
+            s = b.read_word_data(addr, 0x04)
+    except OSError:
+        return None  # gauge unreachable: draw the icon without %
+    volts = _swap(v) * 1.25 / 1000 / 16
+    pct = min(_swap(s) / 256, 100.0)
+    return volts, pct
+
+
+def read_gauge():
+    """(percent, voltage) for the launcher, or (None, None)."""
+    r = ups_status()
+    if r is None:
         return None, None
+    volts, pct = r
+    return round(max(pct, 0.0), 1), round(volts, 3)
 
 
 # Resting Li-ion voltage -> charge, for 21700 cells (single cell / parallel pack).
